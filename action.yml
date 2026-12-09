@@ -8,7 +8,7 @@ branding:
 
 inputs:
   variant:
-    description: 'Version to use: "standard" (default) or "with-snapshot-support"'
+    description: 'Version to use: "standard" (default), "with-snapshot-support" or "with-python"'
     required: false
     default: 'standard'
   command:
@@ -34,6 +34,10 @@ runs:
           IMAGE="ghcr.io/gefyra/ig-publisher-with-snapshot-support:latest"
           echo "🐳 Using: IG Publisher with Snapshot Support"
           RELEASE_FILTER="snapshot-support"
+        elif [ "${{ inputs.variant }}" == "with-python" ]; then
+          IMAGE="ghcr.io/gefyra/ig-publisher-with-python:latest"
+          echo "🐳 Using: IG Publisher with Python"
+          RELEASE_FILTER="python"
         else
           IMAGE="ghcr.io/gefyra/ig-publisher:latest"
           echo "🐳 Using: IG Publisher (Standard)"
@@ -64,8 +68,8 @@ runs:
           echo "   Latest Release Tag: $LATEST_RELEASE"
         else
           # Fallback without jq - get first matching release
-          if [ "$RELEASE_FILTER" == "snapshot-support" ]; then
-            LATEST_RELEASE=$(curl -s https://api.github.com/repos/Gefyra/ig-publisher-action/releases | grep -o '"tag_name": "[^"]*snapshot-support[^"]*"' | head -1 | sed 's/"tag_name": "//; s/"//')
+          if [ "$RELEASE_FILTER" == "snapshot-support" ] || [ "$RELEASE_FILTER" == "python" ]; then
+            LATEST_RELEASE=$(curl -s https://api.github.com/repos/Gefyra/ig-publisher-action/releases | grep -o "\"tag_name\": \"[^\"]*${RELEASE_FILTER}[^\"]*\"" | head -1 | sed 's/"tag_name": "//; s/"//')
           else
             LATEST_RELEASE=$(curl -s https://api.github.com/repos/Gefyra/ig-publisher-action/releases | grep -o '"tag_name": "[^"]*-ig[0-9][^"]*"' | head -1 | sed 's/"tag_name": "//; s/"//')
           fi
@@ -85,6 +89,9 @@ runs:
           if [ "${{ inputs.variant }}" == "with-snapshot-support" ]; then
             docker run --rm $IMAGE fhir-pkg-tool --version 2>/dev/null | head -1 | sed 's/^/   FHIR Package Tool: /' || echo "   FHIR Package Tool: Unable to detect"
           fi
+          if [ "${{ inputs.variant }}" == "with-python" ]; then
+            docker run --rm $IMAGE python3 --version 2>/dev/null | sed 's/^/   /' || echo "   Python: Unable to detect"
+          fi
           docker run --rm $IMAGE jekyll --version 2>/dev/null | sed 's/^/   Jekyll: /' || echo "   Jekyll: Unable to detect"
         fi
         
@@ -99,6 +106,14 @@ runs:
     - name: Run with snapshot support variant
       if: inputs.variant == 'with-snapshot-support'
       uses: docker://ghcr.io/gefyra/ig-publisher-with-snapshot-support:latest
+      with:
+        args: ${{ inputs.command }} ${{ inputs.args }}
+      env:
+        WORKING_DIR: ${{ inputs.working-directory }}
+
+    - name: Run with Python variant
+      if: inputs.variant == 'with-python'
+      uses: docker://ghcr.io/gefyra/ig-publisher-with-python:latest
       with:
         args: ${{ inputs.command }} ${{ inputs.args }}
       env:

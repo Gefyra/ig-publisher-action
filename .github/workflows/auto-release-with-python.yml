@@ -1,0 +1,121 @@
+# Publishes ghcr.io/gefyra/ig-publisher-with-python: the standard image plus
+# Python 3 with venv. Released whenever the standard image is (the standard
+# pipeline sends standard-image-updated), or by hand.
+name: Auto-Release IG Publisher with Python
+
+on:
+  workflow_dispatch:
+    inputs:
+      trigger_reason:
+        description: 'Reason for triggering this build (for logging)'
+        required: false
+        type: string
+  repository_dispatch:
+    types: [standard-image-updated]
+
+concurrency:
+  group: auto-release-python-workflow
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: gefyra/ig-publisher-with-python
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # The tag names the IG Publisher version of the standard image it builds on
+      - name: Determine tag
+        id: tag
+        run: |
+          STANDARD_TAG=$(git tag -l | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-ig[0-9]+(-[0-9]+)?$' | sort -V -r | head -1)
+          if [ -z "$STANDARD_TAG" ]; then
+            echo "::error::No release of the standard image found"
+            exit 1
+          fi
+          IG_VERSION=$(echo "$STANDARD_TAG" | sed 's/^v//; s/-ig.*//')
+          NEW_TAG="v${IG_VERSION}-python-$(date +%Y%m%d)"
+          if git tag -l | grep -q "^${NEW_TAG}$"; then
+            NEW_TAG="v${IG_VERSION}-python-$(date +%Y%m%d-%H%M)"
+          fi
+          REASON="${{ github.event.client_payload.trigger_reason || github.event.inputs.trigger_reason }}"
+          echo "standard_tag=$STANDARD_TAG" >> "$GITHUB_OUTPUT"
+          echo "ig_version=$IG_VERSION" >> "$GITHUB_OUTPUT"
+          echo "new_tag=$NEW_TAG" >> "$GITHUB_OUTPUT"
+          echo "reason=${REASON:-manual}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile.with-python
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.new_tag }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+
+      - name: Get tool versions from built image
+        id: versions
+        run: |
+          IMAGE=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.new_tag }}
+          echo "python=$(docker run --rm $IMAGE python3 --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+          echo "sushi=$(docker run --rm $IMAGE sushi --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)" >> "$GITHUB_OUTPUT"
+          echo "node=$(docker run --rm $IMAGE node --version | sed 's/^v//')" >> "$GITHUB_OUTPUT"
+          # the venv module works
+          docker run --rm $IMAGE bash -c 'python3 -m venv /tmp/venv && /tmp/venv/bin/pip --version'
+
+      - name: Create and push tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.tag.outputs.new_tag }}" -m "Auto-release with Python for IG Publisher v${{ steps.tag.outputs.ig_version }}"
+          git push origin "${{ steps.tag.outputs.new_tag }}"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.new_tag }}
+          name: "IG Publisher with Python ${{ steps.tag.outputs.new_tag }}"
+          generate_release_notes: false
+          body: |
+            ## IG Publisher with Python
+
+            The standard image `${{ steps.tag.outputs.standard_tag }}` plus Python 3 with `venv`.
+            Trigger: ${{ steps.tag.outputs.reason }}
+
+            ```bash
+            docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.new_tag }}
+            ```
+
+            - **IG Publisher:** ${{ steps.tag.outputs.ig_version }}
+            - **Python:** ${{ steps.versions.outputs.python }}
+            - **SUSHI:** ${{ steps.versions.outputs.sushi }}
+            - **Node.js:** ${{ steps.versions.outputs.node }}
+            - **Platforms:** `linux/amd64`, `linux/arm64`
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

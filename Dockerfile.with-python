@@ -1,0 +1,11 @@
+# Python variant: the standard image plus Python 3 with venv, for builds that
+# run Python tools (for example a LinkML generator) before SUSHI and the IG
+# Publisher. Built on top of the standard image, so it shares its layers.
+ARG BASE_IMAGE=ghcr.io/gefyra/ig-publisher:latest
+FROM ${BASE_IMAGE}
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 python3-venv \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /github/workspace

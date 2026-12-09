@@ -15,7 +15,7 @@
 
 A comprehensive GitHub Action for building FHIR Implementation Guides with the HL7 FHIR IG Publisher, SUSHI, and optional FHIR Package Tool support.
 
-## 📦 Two Variants Available
+## 📦 Three Variants Available
 
 ### 🔹 Standard Version
 - **HL7 FHIR IG Publisher** (latest)
@@ -29,6 +29,13 @@ A comprehensive GitHub Action for building FHIR Implementation Guides with the H
 - **+ FHIR Package Tool** for package management and snapshot generation
 - **Docker Image:** `ghcr.io/gefyra/ig-publisher-with-snapshot-support:latest`
 - **Built on top of:** Standard version (for efficient layer reuse)
+
+### 🔹 With Python Version
+- Everything from Standard version
+- **+ Python 3 with `venv`**, for builds that run Python tools (for example a LinkML generator) before SUSHI and the IG Publisher; install the packages you need in a virtual environment (`python3 -m venv`)
+- **Docker Image:** `ghcr.io/gefyra/ig-publisher-with-python:latest`, tags `v<IG Publisher version>-python-<date>`
+- **Built on top of:** Standard version, released with each standard release; adds about 40 MB
+- In the action: `variant: with-python`
 
 ## 🔄 GitHub Actions Integration
 
