@@ -216,7 +216,7 @@ jobs:
           echo "timestamp=$(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.check-versions.outputs.new_tag }}
           name: "IG Publisher with Snapshot Support ${{ needs.check-versions.outputs.new_tag }}"
