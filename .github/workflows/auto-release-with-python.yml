@@ -68,6 +68,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # v<version> moves to the newest build of that IG Publisher version, so
+      # that a repository can pin it with its digest and Dependabot can update
+      # it; the tag with the date stays on this build
       - name: Build and push Docker image
         uses: docker/build-push-action@v6
         with:
@@ -77,6 +80,7 @@ jobs:
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.new_tag }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:v${{ steps.tag.outputs.ig_version }}
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
 
       - name: Get tool versions from built image
@@ -111,6 +115,8 @@ jobs:
             ```bash
             docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.new_tag }}
             ```
+
+            Also tagged `v${{ steps.tag.outputs.ig_version }}`, which moves to the newest build for IG Publisher ${{ steps.tag.outputs.ig_version }}.
 
             - **IG Publisher:** ${{ steps.tag.outputs.ig_version }}
             - **Python:** ${{ steps.versions.outputs.python }}

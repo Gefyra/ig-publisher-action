@@ -33,7 +33,7 @@ A comprehensive GitHub Action for building FHIR Implementation Guides with the H
 ### 🔹 With Python Version
 - Everything from Standard version
 - **+ Python 3 with `venv`**, for builds that run Python tools (for example a LinkML generator) before SUSHI and the IG Publisher; install the packages you need in a virtual environment (`python3 -m venv`)
-- **Docker Image:** `ghcr.io/gefyra/ig-publisher-with-python:latest`, tags `v<IG Publisher version>-python-<date>`
+- **Docker Image:** `ghcr.io/gefyra/ig-publisher-with-python:latest`, tags `v<IG Publisher version>-python-<date>` for each build and `v<IG Publisher version>`, which moves to the newest build of that version. Pin `v<IG Publisher version>` with its digest (`…:v3.0.11@sha256:…`), and Dependabot (ecosystem `docker`) proposes new IG Publisher versions and rebuilds
 - **Built on top of:** Standard version, released with each standard release; adds about 40 MB
 - In the action: `variant: with-python`
 
