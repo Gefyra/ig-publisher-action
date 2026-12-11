@@ -160,8 +160,10 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          # v<version>: see auto-release.yml
           tags: |
             type=raw,value=${{ needs.check-versions.outputs.new_tag }}
+            type=raw,value=v${{ needs.check-versions.outputs.latest_ig_version }},enable=${{ needs.check-versions.outputs.latest_ig_version != '' && needs.check-versions.outputs.latest_ig_version != 'null' }}
             type=raw,value=latest
 
       - name: Build and push Docker image
