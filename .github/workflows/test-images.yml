@@ -52,7 +52,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push standard image (:test)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -60,7 +60,7 @@ jobs:
           tags: ${{ env.STANDARD_IMAGE }}:test
 
       - name: Build and push snapshot support image (:test)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile.with-snapshot-support
@@ -71,7 +71,7 @@ jobs:
           tags: ${{ env.SNAPSHOT_IMAGE }}:test
 
       - name: Build and push Python image (:test)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: Dockerfile.with-python
