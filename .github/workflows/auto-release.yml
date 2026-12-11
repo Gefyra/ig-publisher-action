@@ -117,6 +117,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # v<version> moves to the newest build of that IG Publisher version, so
+      # that a repository can pin it with its digest and Dependabot can update
+      # it; the tag with the date stays on this build. Not pushed when the
+      # version could not be read (it would be vnull)
       - name: Extract metadata
         id: meta
         uses: docker/metadata-action@v6
@@ -124,6 +128,7 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=raw,value=${{ needs.check-ig-publisher-version.outputs.new_tag }}
+            type=raw,value=v${{ needs.check-ig-publisher-version.outputs.latest_version }},enable=${{ needs.check-ig-publisher-version.outputs.latest_version != '' && needs.check-ig-publisher-version.outputs.latest_version != 'null' }}
             type=raw,value=latest
 
       - name: Build and push Docker image
